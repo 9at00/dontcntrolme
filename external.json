@@ -1,0 +1,8 @@
+[
+  {
+    "name": "dontcntrolme",
+    "description": "Undoes server mutes and deafens on you, and rejoins when someone disconnects you",
+    "platform": "desktop",
+    "url": "dontcntrolme.js"
+  }
+]

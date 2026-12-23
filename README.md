@@ -25,14 +25,16 @@
 
 It only reacts to what others do. Leaving, switching channels or moving the call to your phone yourself is left alone.
 
-## Installation
+## Installation, with automatic updates
 
-1. Download [`dontcntrolme.js`](dontcntrolme.js).
-2. Put it in Sunbird's plugins folder:
+1. In Discord, open **Settings → Sunbird** and go to the plugin catalog.
+2. Choose **Add Repository** and paste:
    ```
-   %LOCALAPPDATA%\DiscordPhoenix\sunbird\plugins
+   https://raw.githubusercontent.com/9at00/dontcntrolme/main/external.json
    ```
-3. Restart Discord, turn the plugin on in Sunbird's settings, and join a voice channel.
+3. Install **dontcntrolme** from that repository, turn it on, and join a voice channel.
+
+With Sunbird's auto update on, new versions install when Discord starts. A copy put in the plugins folder by hand does not update.
 
 Requires Sunbird `2026.12.21` or newer.
 
@@ -66,6 +68,10 @@ Requires Sunbird `2026.12.21` or newer.
 | `discord-write` | Remove the mute or deafen, and toggle your mute to rejoin |
 
 No data is collected, and nothing is sent anywhere except Discord.
+
+## Releasing a change
+
+Edit `dontcntrolme.js` and raise `// @version` at the top. Sunbird ignores a change whose version did not go up. An update that asks for new permissions has to be reinstalled by hand.
 
 ## Development
 
