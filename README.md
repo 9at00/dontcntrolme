@@ -58,6 +58,7 @@ Requires Sunbird `2026.12.21` or newer.
 - At most 5 mute or deafen removals, and 5 returns to a channel, every 30 seconds.
 - If the channel is locked or full, you are told and stay disconnected.
 - A pinned channel also brings you back from the server's AFK channel.
+- A move within a second of you joining, muting or deafening counts as your own, so a pinned channel does not undo it.
 
 ## Plugin permissions
 

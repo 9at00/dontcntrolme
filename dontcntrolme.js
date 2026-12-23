@@ -1,5 +1,5 @@
 // @description Undoes server mute and deafen, rejoins when disconnected, and can pin you to a voice channel / يفك الميوت والدفن، ويرجعك للروم إذا فصلوك، ويثبتك فيه
-// @version 1.3.0
+// @version 1.3.1
 // @author 9at & Claude
 // @permissions gateway gateway-send discord-write
 // @platform desktop
@@ -70,6 +70,7 @@
   let returning = null; // { guild, channel, from, since, dropped } while going back
   let guard = null; // the trip whose outgoing voice states are redirected, until its toggles are done
   let pinned = phoenix.storage.get("pinned") ?? null; // channel id
+  let lastOwn = -Infinity; // when the client last sent its voice state without us asking
   let onFrame = null; // called when the client next sends its voice state
   let unloaded = false;
   const recent = {};
@@ -198,7 +199,10 @@
 
     if (channel) {
       const home = returning ?? mine;
-      const movedOut = pinned && home?.channel === pinned && channel !== pinned && state.guild_id === home.guild;
+      // A move right after the client spoke up is the user's own, also when another plugin redirected it
+      const own = Date.now() - lastOwn < 1000;
+      const movedOut = !own && pinned && home?.channel === pinned && channel !== pinned && state.guild_id === home.guild;
+      if (returning && channel !== returning.channel && channel !== returning.from && !returning.pressing) recent.rejoin?.pop(); // never went back
       if (returning && (channel === returning.channel || channel !== returning.from)) returning = null;
       mine = state.guild_id ? { guild: state.guild_id, channel } : null;
       selfMuted = !!(state.self_mute || state.self_deaf);
@@ -212,6 +216,8 @@
       return true;
     }
 
+    // Leaving the old server can be reported after joining the new one
+    if (!returning && mine && state.guild_id && state.guild_id !== mine.guild) return true;
     if (returning?.dropped) return false; // a second copy of the same disconnect
     const home = returning ?? mine;
     returning = guard = null;
@@ -232,6 +238,7 @@
 
   phoenix.gateway.onSend(4, (state) => {
     onFrame?.();
+    if (!guard) lastOwn = Date.now();
     const channel = state.channel_id ?? null;
     if (guard) {
       const ours = channel ? channel === guard.from : guard.dropped;

@@ -14,7 +14,7 @@ function world({status=204,joinable=true,rtcNull=false}={}){
   discord:{voice:async a=>{a==="toggleMute"?w.sm=!w.sm:w.sd=!w.sd;w.op4({guild_id:w.client&&"G",channel_id:w.client,self_mute:w.sm,self_deaf:w.sd})},
    patch:async(p,b)=>{w.patches.push([p,b]);return{ok:status<300,status}}}};
  new Function("phoenix","Date",src)(phoenix,{now:()=>Date.now()*10});H.ready({user:{id:"me"},session_id:"S"});w.H=H;
- w.join=async()=>{w.op4({guild_id:"G",channel_id:"C",self_mute:false,self_deaf:false});await wait(20);w.sent=[]};return w}
+ w.join=async()=>{w.op4({guild_id:"G",channel_id:"C",self_mute:false,self_deaf:false});await wait(130);w.sent=[]};return w}
 (async()=>{let w;
  w=world();await w.join();w.ev("C",{mute:true,deaf:true});await wait(450);
  assert.deepEqual(w.patches,[["/guilds/G/members/me",{mute:false}],["/guilds/G/members/me",{deaf:false}]]);console.log("ok unmute+undeafen");
@@ -50,5 +50,9 @@ function world({status=204,joinable=true,rtcNull=false}={}){
  w=world();await w.join();w.ev("C",{mute:true});await wait(140);w.ev("C",{mute:true});await wait(300);assert.equal(w.patches.length,2);console.log("ok muted again right after");
  w=world({status:500});await w.join();w.ev("C",{mute:true});await wait(3000);assert.equal(w.patches.length,3);w.ev("C",{mute:true});await wait(200);assert.equal(w.patches.length,4);console.log("ok server errors: 3 tries, then the next event");
  for(const [m,d] of [[true,false],[true,true]]){w=world();await w.join();w.sm=m;w.sd=d;w.ev("C");w.ev(null);await wait(500);assert.equal(w.client,"C");assert.deepEqual([w.sm,w.sd],[m,d]);}console.log("ok own mute and deafen are kept");
+ // another plugin points the client's own frame at another channel, which this plugin never sees
+ w=world();await w.join();P(w).onPress({id:"C"});w.op4({guild_id:"G",channel_id:"C"});await wait(20);w.sent=[];w.ev("X");await wait(500);assert.equal(w.client,"X");assert.equal(w.sent.length,0);console.log("ok pinned: a move by my own other plugin stays");
+ w=world();await w.join();w.op4({guild_id:"G2",channel_id:"Z"});await wait(20);w.sent=[];assert.equal(w.H.voiceStateUpdate({user_id:"me",session_id:"S",guild_id:"G",channel_id:null}),undefined);await wait(500);assert.equal(w.sent.length,0);console.log("ok switching servers, with the leave reported last");
+ w=world();await w.join();for(let i=0;i<8;i++){w.ev(null);w.ev(i%2?"C":"X",{guild_id:"G2"});await wait(10)}await wait(300);assert.equal(w.toasts.length,0);assert.equal(w.sent.length,0);console.log("ok switching servers often is not being kicked");
  assert.equal(w.err,undefined);
 })().catch(e=>{console.error("FAIL",e);process.exit(1)});
