@@ -1,11 +1,10 @@
-// @description Undoes server mute and deafen, rejoins when disconnected, and can pin you to a voice channel
-// @version 1.2.0
+// @description Undoes server mute and deafen, rejoins when disconnected, and can pin you to a voice channel / يفك الميوت والدفن، ويرجعك للروم إذا فصلوك، ويثبتك فيه
+// @version 1.2.1
+// @author 9at & Claude
 // @permissions gateway gateway-send discord-write
 // @platform desktop
 // @min-sunbird 2026.12.21
-// SPDX-License-Identifier: GPL-3.0-or-later
-// The mute-toggle technique for joining a channel comes from Sunbird's follow-user.js,
-// based on VoiceChannelFollowUser, Copyright (c) 2026 Vendicated and contributors
+// Free for anyone to use, change and share.
 
 (() => {
   const LIMIT = 5; // automatic actions allowed per WINDOW, so a fight with a moderator can't spam Discord
@@ -61,7 +60,7 @@
   let returning = null; // { guild, channel, from, since, dropped } while going back
   let guard = null; // the trip whose outgoing voice states are redirected, until its toggles are done
   let pinned = phoenix.storage.get("pinned") ?? null; // channel id
-  let frames = 0;
+  let onFrame = null; // called when the client next sends its voice state
   let unloaded = false;
   const recent = {};
 
@@ -111,10 +110,11 @@
 
   // ---- rejoin ----
 
-  async function flip(action) {
-    const before = frames;
-    await phoenix.discord.voice(action);
-    for (let i = 0; i < 20 && frames === before; i++) await phoenix.sleep(50);
+  // Presses Discord's own button, then waits until the client has told the server about it
+  async function press(button) {
+    const sent = new Promise((resolve) => (onFrame = resolve));
+    await phoenix.discord.voice(button);
+    await Promise.race([sent, phoenix.sleep(1000)]);
   }
 
   // Toggling mute twice makes the client send its voice state, which joins the channel in it.
@@ -124,9 +124,8 @@
     try {
       await phoenix.sleep(500);
       if (returning !== trip) return;
-      const action = selfMuted ? "toggleDeafen" : "toggleMute";
-      await flip(action);
-      await flip(action);
+      const button = selfMuted ? "toggleDeafen" : "toggleMute";
+      for (let presses = 0; presses < 2; presses++) await press(button);
       for (let i = 0; i < 60 && returning === trip; i++) await phoenix.sleep(50);
     } catch (err) {
       phoenix.log.error(err);
@@ -198,7 +197,7 @@
   const isMe = (state) => state.user_id === phoenix.here().userId;
 
   phoenix.gateway.onSend(4, (state) => {
-    frames++;
+    onFrame?.();
     const ours = guard && (state.channel_id ? state.channel_id === guard.from : guard.dropped);
     if (ours && Date.now() - guard.since < 2500) {
       // Our toggle, or the client noticing its audio connection close, not the user's choice

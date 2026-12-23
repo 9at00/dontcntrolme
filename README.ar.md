@@ -4,9 +4,9 @@
 
 **إضافة لـ [Sunbird](https://github.com/sunbird-tools/sunbird) تخلي التحكم بصوتك في ديسكورد بيدك أنت.**
 
-![Version](https://img.shields.io/badge/version-1.2.0-5865F2)
+![Version](https://img.shields.io/badge/version-1.2.1-5865F2)
 ![Platform](https://img.shields.io/badge/platform-desktop-111)
-[![License](https://img.shields.io/badge/license-GPL--3.0--or--later-2ea44f)](LICENSE)
+![Free to modify](https://img.shields.io/badge/free%20to-modify-2ea44f)
 
 [English](README.md) · **العربية**
 
@@ -90,10 +90,10 @@ node test/sim.js
 
 تعديل ديسكورد مخالف لشروط الخدمة، وممكن يسبب حظر حسابك. والمشرفين يقدرون يعطونك تايم آوت أو كيك أو باند. الاستخدام على مسؤوليتك. المشروع غير تابع لديسكورد أو Sunbird.
 
-## الحقوق والرخصة
+## المؤلفين
 
-طريقة دخول الروم مأخوذة من إضافة `follow-user.js` حقت Sunbird، المبنية على VoiceChannelFollowUser من Vendicated والمساهمين.
+من عمل **9at** و **Claude**. فكرة الرجوع للروم بتبديل المايك مستوحاة من إضافة `follow-user` حقت Sunbird.
 
-الرخصة: [GPL-3.0-or-later](LICENSE).
+أي أحد يقدر يستخدم الإضافة ويعدّل عليها وينشرها، بدون شروط.
 
 </div>

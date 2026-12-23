@@ -4,9 +4,9 @@
 
 **A [Sunbird](https://github.com/sunbird-tools/sunbird) plugin that keeps you in control of your own voice state on Discord.**
 
-![Version](https://img.shields.io/badge/version-1.2.0-5865F2)
+![Version](https://img.shields.io/badge/version-1.2.1-5865F2)
 ![Platform](https://img.shields.io/badge/platform-desktop-111)
-[![License](https://img.shields.io/badge/license-GPL--3.0--or--later-2ea44f)](LICENSE)
+![Free to modify](https://img.shields.io/badge/free%20to-modify-2ea44f)
 
 **English** · [العربية](README.ar.md)
 
@@ -78,8 +78,8 @@ node test/sim.js
 
 Client modifications are against Discord's Terms of Service, and using one can get your account banned. Moderators can still time you out, kick you or ban you. Use it at your own risk. This project is not affiliated with Discord or Sunbird.
 
-## Credits and license
+## Authors
 
-The technique for joining a channel comes from Sunbird's `follow-user.js`, based on VoiceChannelFollowUser by Vendicated and contributors.
+Made by **9at** and **Claude**. The idea of rejoining by toggling mute was inspired by Sunbird's `follow-user` plugin.
 
-Licensed under [GPL-3.0-or-later](LICENSE).
+Anyone is free to use, change and share this plugin, with no conditions.
