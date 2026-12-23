@@ -4,7 +4,7 @@
 
 **إضافة لـ [Sunbird](https://github.com/sunbird-tools/sunbird) تخلي التحكم بصوتك في ديسكورد بيدك أنت.**
 
-![Version](https://img.shields.io/badge/version-1.2.1-5865F2)
+![Version](https://img.shields.io/badge/version-1.3.0-5865F2)
 ![Platform](https://img.shields.io/badge/platform-desktop-111)
 ![Free to modify](https://img.shields.io/badge/free%20to-modify-2ea44f)
 
@@ -53,6 +53,7 @@
 | الإعداد | الافتراضي | |
 |---|---|---|
 | اللغة | العربية | لغة الرسائل وقائمة كلك يمين |
+| التأخير | ثانية | الانتظار قبل كل حركة، من نص ثانية إلى ثانيتين |
 | فك الميوت | مفعّل | |
 | فك الدفن | مفعّل | |
 | الرجوع للروم | مفعّل | يخص الفصل، وما يأثر على التثبيت |

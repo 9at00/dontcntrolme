@@ -1,5 +1,5 @@
 // @description Undoes server mute and deafen, rejoins when disconnected, and can pin you to a voice channel / يفك الميوت والدفن، ويرجعك للروم إذا فصلوك، ويثبتك فيه
-// @version 1.2.1
+// @version 1.3.0
 // @author 9at & Claude
 // @permissions gateway gateway-send discord-write
 // @platform desktop
@@ -45,10 +45,20 @@
       default: "ar",
       onChange: (language) => addMenu(language),
     },
+    delay: {
+      type: "slider",
+      title: "Delay (seconds) / التأخير (ثواني)",
+      description: "Wait before each action, from 0.5 to 2 / الانتظار قبل كل حركة، من 0.5 إلى 2",
+      min: 0.5,
+      max: 2,
+      step: 0.1,
+      default: 1,
+    },
     unmute: { type: "switch", title: "Undo server mute / فك الميوت", description: "Needs Mute Members / يحتاج صلاحية Mute Members", default: true },
     undeafen: { type: "switch", title: "Undo server deafen / فك الدفن", description: "Needs Deafen Members / يحتاج صلاحية Deafen Members", default: true },
     rejoin: { type: "switch", title: "Rejoin / الرجوع للروم", description: "When someone disconnects you / إذا أحد فصلك من الروم", default: true },
   });
+  const delay = () => Math.min(2, Math.max(0.5, Number(settings.delay) || 1)) * 1000;
   const text = (key) => (TEXT[settings.language] ?? TEXT.ar)[key];
 
   let session = null; // this client's gateway session, so voice on a phone is left alone
@@ -82,30 +92,41 @@
   async function fix() {
     if (fixing) return;
     fixing = true;
-    try {
-      await phoenix.sleep(300);
-      for (let key; !unloaded && (key = pendingFix()); ) {
-        if (!allowed("fix")) {
-          await phoenix.sleep(5000);
+    let failures = 0;
+    // Waits before every look, so the last wait also covers a mute given while the previous one was undone
+    for (;;) {
+      await phoenix.sleep(delay());
+      const key = pendingFix();
+      if (!key || unloaded) break;
+      if (!allowed("fix")) {
+        await phoenix.sleep(3000);
+        continue;
+      }
+      const { guild } = mine;
+      server[key] = false; // before the request, so an event that arrives during it wins
+      let status = 0;
+      try {
+        const res = await phoenix.discord.patch(`/guilds/${guild}/members/${phoenix.here().userId}`, { [key]: false });
+        status = res.status;
+        if (res.ok) {
+          failures = 0;
           continue;
         }
-        const { guild } = mine;
-        const res = await phoenix.discord.patch(`/guilds/${guild}/members/${phoenix.here().userId}`, { [key]: false });
-        if (res.ok) {
-          server[key] = false;
-        } else if (res.status === 403) {
-          denied[`${guild}:${key}`] = true;
-          phoenix.ui.toast(text(key === "mute" ? "noMute" : "noDeafen"));
-        } else {
-          phoenix.log.warn(`undo ${key}: HTTP ${res.status}`);
-          await phoenix.sleep(3000);
-        }
+      } catch (err) {
+        phoenix.log.error(err);
       }
-    } catch (err) {
-      phoenix.log.error(err);
-    } finally {
-      fixing = false;
+      if (mine?.guild !== guild) continue;
+      server[key] = true;
+      if (status === 403) {
+        denied[`${guild}:${key}`] = true;
+        phoenix.ui.toast(text(key === "mute" ? "noMute" : "noDeafen"));
+        continue;
+      }
+      phoenix.log.warn(`undo ${key}: HTTP ${status}`);
+      if (++failures === 3) break; // the next voice event tries again
+      await phoenix.sleep(3000);
     }
+    fixing = false;
   }
 
   // ---- rejoin ----
@@ -122,16 +143,29 @@
   // move it is the new one, and onSend redirects it.
   async function comeBack(trip) {
     try {
-      await phoenix.sleep(500);
+      await phoenix.sleep(delay());
       if (returning !== trip) return;
+      if (trip.dropped && !settings.rejoin) return giveUp(false);
+      trip.pressing = true;
       const button = selfMuted ? "toggleDeafen" : "toggleMute";
-      for (let presses = 0; presses < 2; presses++) await press(button);
-      for (let i = 0; i < 60 && returning === trip; i++) await phoenix.sleep(50);
+      try {
+        await press(button);
+        await arrival(trip, 1000);
+      } finally {
+        await press(button); // always, so the mute state ends up as it was
+      }
+      await arrival(trip, 3000);
+      if (returning === trip) giveUp(true);
     } catch (err) {
       phoenix.log.error(err);
+      if (returning === trip) giveUp(true);
+    } finally {
+      if (guard === trip) guard = null;
     }
-    if (guard === trip) guard = null;
-    if (returning === trip) giveUp(true);
+  }
+
+  async function arrival(trip, ms) {
+    for (let waited = 0; waited < ms && returning === trip; waited += 50) await phoenix.sleep(50);
   }
 
   function goBack(to, from, dropped) {
@@ -165,7 +199,7 @@
     if (channel) {
       const home = returning ?? mine;
       const movedOut = pinned && home?.channel === pinned && channel !== pinned && state.guild_id === home.guild;
-      if (returning && channel !== returning.from) returning = null;
+      if (returning && (channel === returning.channel || channel !== returning.from)) returning = null;
       mine = state.guild_id ? { guild: state.guild_id, channel } : null;
       selfMuted = !!(state.self_mute || state.self_deaf);
       server = { mute: !!state.mute, deaf: !!state.deaf };
@@ -198,22 +232,31 @@
 
   phoenix.gateway.onSend(4, (state) => {
     onFrame?.();
-    const ours = guard && (state.channel_id ? state.channel_id === guard.from : guard.dropped);
-    if (ours && Date.now() - guard.since < 2500) {
-      // Our toggle, or the client noticing its audio connection close, not the user's choice
-      state.channel_id = guard.channel;
-      state.guild_id = guard.guild;
-      return;
+    const channel = state.channel_id ?? null;
+    if (guard) {
+      const ours = channel ? channel === guard.from : guard.dropped;
+      // While waiting, a leave right after the disconnect is the client noticing its audio
+      // connection close. A later one is the user, who then stays out.
+      if (!guard.pressing && !channel && ours && Date.now() - guard.since < 1000) return false;
+      if (guard.pressing && ours) {
+        state.channel_id = guard.channel;
+        state.guild_id = guard.guild;
+        return;
+      }
+      if (channel !== guard.channel && !(channel && ours)) {
+        if (guard.dropped && returning === guard) giveUp(false);
+        returning = guard = null;
+      }
     }
-    if (guard && state.channel_id !== guard.channel) returning = guard = null;
     selfMuted = !!(state.self_mute || state.self_deaf);
-    mine = state.channel_id && state.guild_id ? { guild: state.guild_id, channel: state.channel_id } : null;
+    mine = channel && state.guild_id ? { guild: state.guild_id, channel } : null;
   });
 
   // ---- pin ----
 
   function pin(channel) {
     pinned = channel;
+    if (!channel && returning && !returning.dropped && !returning.pressing) returning = guard = null;
     phoenix.storage.set("pinned", channel);
     phoenix.ui.toast(text(channel ? "pinned" : "unpinned"));
   }

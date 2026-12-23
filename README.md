@@ -4,7 +4,7 @@
 
 **A [Sunbird](https://github.com/sunbird-tools/sunbird) plugin that keeps you in control of your own voice state on Discord.**
 
-![Version](https://img.shields.io/badge/version-1.2.1-5865F2)
+![Version](https://img.shields.io/badge/version-1.3.0-5865F2)
 ![Platform](https://img.shields.io/badge/platform-desktop-111)
 ![Free to modify](https://img.shields.io/badge/free%20to-modify-2ea44f)
 
@@ -45,6 +45,7 @@ Requires Sunbird `2026.12.21` or newer.
 | Setting | Default | |
 |---|---|---|
 | Language | العربية | Language of messages and the right-click menu |
+| Delay | 1 second | Wait before each action, from 0.5 to 2 seconds |
 | Undo server mute | On | |
 | Undo server deafen | On | |
 | Rejoin | On | Applies to disconnects, not to pinning |
